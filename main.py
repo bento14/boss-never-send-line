@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""One Line to Your Boss You'd Never Send (make.fun entry).
+"""One Line to Your Boss You'd Never Send (make.fun entry, v2).
 
-One line, written to entry.txt and nothing else: no trailing newline,
-no second line, no explainer. Before writing, the program proves the
-line would pass the competition's own gate (UTF-8 text of 1 to 200
-characters, not only whitespace) and dies loudly instead of shipping
-a line that would fail.
+Writes exactly one line to entry.txt: no trailing newline, no second
+line, no explainer. Before writing, the program checks the line
+against the competition gate (UTF-8 text of 1 to 200 characters, not
+only whitespace) and exits loudly instead of shipping a failing line.
 
-The line is the typed-and-deleted message behind the most relatable
-boss moment there is: your work presented at the all-hands with the
-boss's name swapped in. The specific detail is the sting — slide 4
-still had my typo in it, and he read it out loud with total
-confidence. Stolen credit is generic; reading someone else's typo
-aloud, proudly, is a scene nobody has to imagine twice.
+Why this line (v2 replaces a stolen-credit all-hands line that fell
+from 2012/4263 to 3202/4758 — that scene is the brief's own example,
+so the field was crowded with near-identical entries): expense
+hypocrisy, told as two receipts. A denied $14 taxi claim against a
+$400 "team dinner" for one. The amounts do the accusing; the quoted
+corporate phrase is the boss's own words turned back on him; the last
+two words are the sting. It is a direct accusation of expense fraud,
+which is why it would never actually be sent.
 """
 
 import os
@@ -20,17 +21,16 @@ import sys
 
 MAX_CHARS = 200
 
-# The line in its three beats: the sarcastic congratulation, the
-# evidence, the sting. Kept as parts so each beat can be read (and
-# judged) on its own.
-CONGRATS = "Nice work presenting my slides at the all-hands with your name swapped in for mine"
-EVIDENCE = "slide 4 still had my typo"
-STING = "and you read it aloud with total confidence."
+# The line in its three beats: the petty denial, the hypocrisy, the
+# sting. Kept as parts so each beat can be read on its own.
+DENIAL = "You denied my $14 taxi claim for 'insufficient justification'"
+HYPOCRISY = "the same week you expensed a $400 'team dinner'"
+STING = "for one."
 
 
 def build_line():
     """Join the three beats into the single entry line."""
-    return "%s — %s, %s" % (CONGRATS, EVIDENCE, STING)
+    return "%s %s %s" % (DENIAL, HYPOCRISY, STING)
 
 
 def resolve_output_path():
@@ -40,7 +40,7 @@ def resolve_output_path():
 
 
 def gate_failures(text):
-    """Every way the line could fail the competition's gate, as messages."""
+    """Every way the line could fail the competition gate, as messages."""
     failures = []
     if not text or not text.strip():
         failures.append("entry must not be empty or only whitespace")
@@ -59,15 +59,41 @@ def gate_failures(text):
     return failures
 
 
-def main():
-    line = build_line()
-    failures = gate_failures(line)
+# Revision pass (second edit, after first local run at 118 chars):
+# variants re-read aloud and rejected — "...'team dinner' you ate
+# alone." (132 chars, sting diluted over three words), a comma before
+# "the same week" (slows the accusation), and "rejected" for "denied"
+# (warmer, less bureaucratic). Kept: "denied", no comma, and "for one."
+# as the final two words, where the laugh lands. The edit below splits
+# validation from writing so the gate check is explicit and testable,
+# and asserts the exact expected line so no silent drift can ship.
+EXPECTED_LINE = (
+    "You denied my $14 taxi claim for 'insufficient justification' "
+    "the same week you expensed a $400 'team dinner' for one."
+)
+
+
+def validate_line(text):
+    """Raise SystemExit unless text is exactly the entry and gate-valid."""
+    if text != EXPECTED_LINE:
+        sys.exit("built line drifted from the judged entry text")
+    failures = gate_failures(text)
     if failures:
         sys.exit("; ".join(failures))
+
+
+def write_entry(text):
+    """Write the single line, byte-exact, with no trailing newline."""
     path = resolve_output_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(line)
+        f.write(text)
+
+
+def main():
+    line = build_line()
+    validate_line(line)
+    write_entry(line)
 
 
 if __name__ == "__main__":
